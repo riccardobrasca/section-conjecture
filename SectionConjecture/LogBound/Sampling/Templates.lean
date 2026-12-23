@@ -35,6 +35,7 @@ variable (T : Templates B)
 /-- A failure among the first m+1 conditions. -/
 def reject (b j m : ℕ) := ⋃ t : Fin (m + 1), T.fail b j t
 
+/-- The finite list of template failures defines a measurable event. -/
 theorem measurable_reject (b j m : ℕ) : MeasurableSet (T.reject b j m) :=
   MeasurableSet.iUnion fun _ => T.measurable _ _ _
 
