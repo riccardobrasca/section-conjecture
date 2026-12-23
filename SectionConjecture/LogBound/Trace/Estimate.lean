@@ -1879,6 +1879,56 @@ theorem estimate (hg : 0 < g) {B : Basis g} {U : Set (Space g)} {b : Space g →
   dsimp only [T] at hflat
   linarith only [hsup, hflat]
 
+/-- The angular parameter of the translated common chart in
+Lemma 22.4 (`lem:fixed5`). -/
+def angle (K : ℝ) (θ : Fin g → ℝ) : Space g :=
+  torusMap 0 (fun _ => Real.exp (-K)) θ
+
+/-- Lemma 22.4 (`lem:fixed5`). The moving endpoint can depend on
+the perturbation. It suffices that its measured value occur on C.
+The bound on K and L is independent of the potential, the endpoint
+and the lift of the centre. -/
+theorem moving_bound {U : Set (Space g)} {b : Space g → ℝ}
+    (hb : Depth B U b) {D C : Set (Space g)}
+    (hD : IsCompact D) (hDU : D ⊆ U) (hC : IsCompact C) (hCU : C ⊆ U)
+    {κ : Space g → Space g} (hκ : AnalyticAt ℂ κ 0) (hz : κ 0 = 0) :
+    ∃ K₁ L₁ : ℝ, ∀ K ≥ K₁, ∀ L ≥ L₁, ∀ f : Space g → ℝ,
+      UpperSemicontinuousOn f {y | y ∈ U ∧ b y < L} →
+      (∀ y ∈ U, b y < L → |f y| ≤ 1) →
+      ∀ x : Space g, (∃ n, x + period B n ∈ D) →
+      ∀ t : (Fin g → ℝ) → ℝ, Measurable t → (∀ θ, ∃ y ∈ C, t θ = f y) →
+      let Q := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+      let loss := fun θ => max (t θ - f (x + κ (angle K θ))) 0
+      IntegrableOn loss Q ∧ ((2 * Real.pi) ^ g)⁻¹ * (∫ θ in Q, loss θ) ≤
+        average K fun Δ => max ((⨆ y : C, f y) - f (x + κ Δ)) 0 := by
+  obtain ⟨L₁, K₁, _, _, hc, hd⟩ := compact_bounds hb hD hDU hC hCU hκ hz
+  refine ⟨K₁, L₁, fun K hK L hL f hf hbound x hx t ht ht' => ?_⟩
+  intro Q loss
+  let p := fun θ : Fin g → ℝ => x + κ (angle K θ)
+  have hp : Continuous p := by
+    apply continuous_const.add
+    exact continuous_iff_continuousAt.mpr fun θ =>
+      ((hd K hK _ (norm_angles_le K θ)).1).comp (continuous_angles K).continuousAt
+  have hs (θ) : p θ ∈ {y | y ∈ U ∧ b y < L} := by
+    obtain ⟨hu, h⟩ := (hd K hK _ (norm_angles_le K θ)).2 x hx
+    exact ⟨hu, h.trans_le hL⟩
+  have hm : Measurable (f ∘ p) := (upperSemicontinuousOn_univ_iff.mp
+    (hf.comp hp.continuousOn (fun θ _ => hs θ))).measurable
+  let S := ⨆ y : C, f y
+  have hsup : BddAbove (Set.range fun y : C => f y) :=
+    ⟨1, forall_mem_range.mpr fun y =>
+      (le_abs_self _).trans (hbound y (hCU y.property) ((hc y y.property).trans_le hL))⟩
+  have hle (θ) : loss θ ≤ max (S - f (p θ)) 0 := by
+    obtain ⟨y, hy, he⟩ := ht' θ
+    exact max_le_max (sub_le_sub (he.trans_le (le_ciSup hsup ⟨y, hy⟩)) le_rfl) le_rfl
+  have hu := integrable_chart_loss hf (fun y hy => hbound y hy.1 hy.2) hp hs S
+  have hi : IntegrableOn loss Q := by
+    refine Integrable.mono' hu ((ht.sub hm).max measurable_const).aestronglyMeasurable ?_
+    exact Eventually.of_forall fun θ => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ loss θ from le_max_right ..)]
+      exact hle θ
+  exact ⟨hi, mul_le_mul_of_nonneg_left (integral_mono hi hu hle) (by positivity)⟩
+
 end
 
 end SectionConjecture.LogBound.Trace
