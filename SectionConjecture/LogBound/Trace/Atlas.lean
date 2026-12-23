@@ -46,7 +46,9 @@ theorem formula (R : ℝ) (a : S) : EqOn (A.value R) ((A.chart a).mean R) (A.cha
   have hs := A.sub a hx
   let b : S := ⟨x, hs⟩
   have hb : x ∈ (A.chart b).domain := mem_of_mem_nhds (A.nhds b)
-  have hz : x + period B 0 = x := by simp [period]; rfl
+  have hz : x + period B 0 = x := by
+    simp [period]
+    rfl
   obtain ⟨e, he⟩ := A.overlap b a x 0 hb (hz.symm ▸ hx)
   rw [value, dite_eq_left hs]
   exact Chart.mean_eq _ R e (by simpa only [hz] using he)
@@ -83,6 +85,21 @@ theorem psh (hR : 0 < R) (h : ∀ x ∈ S, -M ≤ A.value R x) : PshOn (A.value 
   exact ⟨_, A.nhds a, A.sub a, ((A.chart a).lines hR).congr (A.formula R a)⟩
 
 end Atlas
+
+/-- A measured moving endpoint can be evaluated in the descended function.
+Only upper semicontinuity on the domain and the zero extension are used. -/
+theorem Atlas.measurable {A : Atlas B S} (hf : PshOn (A.value R) S) :
+    Measurable (A.value R) := by
+  have hs : IsOpen S := isOpen_iff_mem_nhds.mpr fun x hx =>
+    mem_of_superset (A.nhds ⟨x, hx⟩) (A.sub ⟨x, hx⟩)
+  refine measurable_of_restrict_of_restrict_compl hs.measurableSet ?_ ?_
+  · exact (upperSemicontinuousOn_univ_iff.mp
+      (hf.1.comp continuous_subtype_val.continuousOn (fun x _ => x.property))).measurable
+  · have he : Sᶜ.domRestrict (A.value R) = fun _ => (0 : ℝ) := by
+      funext x
+      exact dite_eq_right x.property
+    rw [he]
+    exact measurable_const
 
 end
 end SectionConjecture.LogBound.Trace
