@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Schanuel.Presentation.ColumnCost
 import OAI.NumberTheory.Transcendence.Schanuel.Presentation.Sector
 
 /-!
@@ -24,20 +25,36 @@ temperature, price and side. -/
 structure Wire (X : Type) [Fintype X] where
   gen : Gen X
   zero : ∀ b, gen.vol b = 0
+  card : Fintype.card gen.portLayout.port = Fintype.card X
+  op : Op gen.mat 1
 
 namespace Wire
 
 /-- The one-leg identity. -/
 def atom (y : ℝ) (X : Type) [Fintype X] [Nonempty X] : Wire X :=
-  ⟨Gen.wire y X, fun b => Gen.vol_wire b y⟩
+  ⟨Gen.wire y X, fun b => Gen.vol_wire b y, rfl, by
+    classical
+    rw [Gen.wire_mat]
+    exact Op.one⟩
 
 /-- Combine the identity wires for all the slots. -/
 def prod {Y : Type} [Fintype Y] [Nonempty Y] (P : Wire X) (Q : Wire Y) : Wire (X × Y) :=
-  ⟨P.gen.prod Q.gen, fun b => by rw [Gen.vol_prod, P.zero, Q.zero, add_zero]⟩
+  ⟨P.gen.prod Q.gen, fun b => by rw [Gen.vol_prod, P.zero, Q.zero, add_zero],
+    by
+      change Fintype.card (P.gen.portLayout.port × Q.gen.portLayout.port) = _
+      rw [Fintype.card_prod, P.card, Q.card, Fintype.card_prod],
+    by
+      have h := P.op.kronecker Q.op
+      rw [one_mul] at h
+      exact h⟩
 
 /-- The specified row order of a pivot block can be arbitrary. -/
 def reindex {Y : Type} [Fintype Y] (P : Wire X) (e : Y ≃ X) : Wire Y :=
-  ⟨P.gen.rows e e.injective, fun b => by rw [Gen.vol_reindex, P.zero]⟩
+  ⟨P.gen.rows e e.injective, fun b => by rw [Gen.vol_reindex, P.zero],
+    P.card.trans (Fintype.card_congr e.symm), by
+      have h := (probe_op e.injective).mul P.op
+      rw [probe_mul, one_mul] at h
+      exact h⟩
 
 end Wire
 
