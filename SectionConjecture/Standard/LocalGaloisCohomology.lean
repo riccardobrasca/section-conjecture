@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.LocalDimension
+import SectionConjecture.Ported.TauCeti.Euler.Theorem
 import SectionConjecture.Standard.LocalCohomologyTwo
 import Mathlib.NumberTheory.Padics.LocalField
 import Mathlib.FieldTheory.AbsoluteGaloisGroup
@@ -9,17 +10,28 @@ import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 /-!
 # Galois cohomology of finite modules over `p`-adic fields
 
-Tate's theorems on the cohomology of finite Galois modules over a finite extension `k` of `ℚ_p`:
-finiteness, vanishing above degree two, and the local Euler characteristic formula. The draft
-uses them in §5 for the local groups `Π_v` (`sec:metrotower`, splitglobal.tex l.289–295, the
-finiteness and dimension hypotheses of Lemma 5.2 `lem:approx` and the local duality in the proof
-of Lemma 5.3 `lem:kcost`), citing Neukirch–Schmidt–Wingberg `[nsw]`.
+This file proves finiteness of cohomology, vanishing above degree two, and Tate's local Euler
+characteristic formula for finite Galois modules over finite extensions of `ℚ_p`. The finiteness
+and dimension bounds enter the application of Lemma 5.2 (`lem:approx`) to `Π_v` in
+`splitglobal.tex` l.289–295.
+
+The manuscript uses the rational Euler characteristic in the proofs of `eq:pt`
+(`splitglobal.tex` l.374–376) and `prop:pairtest` (`genapp.tex` l.76–78). For an
+`ℓ`-adic lattice `T`, the passage from the finite formula for `T/ℓT` uses the exact coefficient
+sequence for multiplication by `ℓ`, finite generation of integral cohomology, and comparison
+with rational cohomology after inverting `ℓ`. The perfect local pairings and rational
+degree-two vanishing used in the manuscript rely separately on local Tate duality
+(`splitglobal.tex` l.340–346 and l.485–487, and `genapp.tex` l.76–78).
 
 A finite discrete `G_k`-module is a `TopRep ℤ G_k` whose underlying group is finite and discrete,
 with a jointly continuous action. Cohomology is Mathlib's `continuousCohomology`.
 
-For finiteness we use TauCeti’s results in degrees zero and one and the Kummer and
-Brauer argument in LocalCohomologyTwo in degree two. Higher degrees use vanishing.
+Finiteness uses TauCeti's results in degrees zero and one, the Kummer and Brauer argument
+in `LocalCohomologyTwo` in degree two, and vanishing in higher degrees. The Euler formula
+uses the cardinality of the module as the coefficient modulus and applies
+`TauCeti.ClassFieldTheory.eulerCharacteristic_mixed`. Its proof uses dévissage, modular
+Artin induction, Shapiro's lemma, and the computation for Galois quotients of order prime
+to the coefficient characteristic.
 -/
 
 namespace SectionConjecture.Standard
@@ -115,6 +127,8 @@ theorem finite_continuousCohomology_padic (M : TopRep.{0} ℤ (Field.absoluteGal
   · have := subsingleton_continuousCohomology_padic p k M hM (n := n) (by omega)
     infer_instance
 
+open TauCeti TauCeti.ClassFieldTheory TauCeti.ContCohomology in
+attribute [local instance] TopRep.distribMulAction in
 /-- **Standard result.** Tate's local Euler characteristic formula: for a finite discrete
 Galois module `M` over a finite extension `k` of `ℚ_p`,
 `#H⁰(k, M) · #H²(k, M) / #H¹(k, M) = p^{-[k:ℚ_p] v_p(#M)}`. J.-P. Serre, *Galois Cohomology*,
@@ -125,6 +139,29 @@ theorem card_continuousCohomology_one_padic (M : TopRep.{0} ℤ (Field.absoluteG
     Nat.card (continuousCohomology 1 M) =
       Nat.card (continuousCohomology 0 M) * Nat.card (continuousCohomology 2 M) *
         p ^ (Module.finrank ℚ_[p] k * padicValNat p (Nat.card M)) := by
-  sorry
+  let : Finite M.V := hM.finite
+  let : DiscreteTopology M.V := hM.discrete
+  let : ContinuousSMul (Field.absoluteGaloisGroup k) M.V := ⟨hM.continuous_action⟩
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have := TauCeti.finiteExtension_valuativeExtension ℚ_[p] k
+  let m := Nat.card M.V
+  let : Module (ZMod m) M.V := AddCommGroup.zmodModule (fun _ ↦ card_nsmul_eq_zero')
+  let : ContinuousSMul (ZMod m) M.V := ⟨continuous_of_discreteTopology⟩
+  have : SMulCommClass (Field.absoluteGaloisGroup k) (ZMod m) M.V := ⟨fun g a x ↦ by
+    obtain ⟨z, rfl⟩ := ZMod.intCast_surjective a
+    simp only [Int.cast_smul_eq_zsmul]
+    exact map_zsmul (M.ρ g) z x⟩
+  let A : GalRep m k := ofDiscreteModule (ZMod m) (Field.absoluteGaloisGroup k) M.V
+  have hA := ofDiscreteModule_isSmoothDiscrete (ZMod m) (Field.absoluteGaloisGroup k) M.V
+  have : Fact (IsSmoothDiscrete (ZMod m) A) := ⟨hA⟩
+  have hcard (i : ℕ) : Nat.card (continuousCohomology i M) =
+      Nat.card (continuousCohomology i A) := by
+    let e := @ofDiscreteModuleRestrictScalarsIntEquiv (ZMod m) _ _
+      (Field.absoluteGaloisGroup k) _ _ _ A hA.discreteTopology i
+    exact Nat.card_congr ((ofDiscreteModuleRestrictScalarsIntEquiv M i).symm.trans e).toEquiv
+  rw [hcard 1, hcard 0, hcard 2]
+  exact eulerCharacteristic_mixed p k m Nat.card_pos.ne' A hM.finite
 
 end SectionConjecture.Standard
