@@ -81,6 +81,16 @@ private theorem card_sequence_two (S : DiscreteShortExact G A B C) :
     (hp 1).addMonoidHom_ker_eq.symm (hd 1).addMonoidHom_ker_eq.symm hlast
     (AddMonoidHom.rangeRestrict_surjective _)
 
+omit [Finite A] [Finite C] in
+/-- The order identity for the long exact sequence through the image in degree two.
+The last map need not be surjective. -/
+theorem card_sequence_two_image (S : DiscreteShortExact G A B C) :
+    Nat.card H[0,A] * Nat.card H[0,C] * Nat.card H[1,B] * Nat.card H[2,A] *
+      Nat.card (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap
+        S.proj_equivariant) 2).hom.toLinearMap.toAddMonoidHom.range =
+    Nat.card H[0,B] * Nat.card H[1,A] * Nat.card H[1,C] * Nat.card H[2,B] :=
+  card_sequence_two S
+
 private theorem last_card_eq_of_euler (a₀ a₁ a₂ b₀ b₁ b₂ c₀ c₁ c₂ r fA fC mA mC : ℕ)
     (ha : a₁ * fA = a₀ * a₂ * mA) (hb : b₁ * (fA * fC) = b₀ * b₂ * (mA * mC))
     (hc : c₁ * fC = c₀ * c₂ * mC) (hseq : a₀ * c₀ * b₁ * a₂ * r = b₀ * a₁ * c₁ * b₂)

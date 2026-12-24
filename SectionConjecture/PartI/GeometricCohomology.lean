@@ -1,3 +1,7 @@
+import SectionConjecture.PartI.GeometricCover
+import SectionConjecture.PartI.MetroIndex
+import SectionConjecture.Standard.TruncatedEuler
+import SectionConjecture.Standard.TrivialH1Count
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Standard.PermutationModule
 import SectionConjecture.Standard.PadicCohomologyLimit
@@ -256,17 +260,6 @@ section Curve
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F] (p : ℕ) [Fact p.Prime]
 
-/-- **The trace on `H²` of a pro-`p` surface group, modulo `p^m`**: `bijective_sum_two` with
-coefficients `ℤ/p^m` (SG, #702).
-
-**Standard result**, with the references of `bijective_sum_two`. -/
-theorem bijective_sum_two_zmod [CharZero F] (hF : IsCurveFunctionField K F)
-    (hg : 1 ≤ genus K F) (m : ℕ) (U : Subgroup (GeomProP K F p))
-    (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
-    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
-      (X := permRep ℤ (ZMod (p ^ m)) U) (permRep.sum U) 2) := by
-  sorry
-
 /-- **`H²` of a pro-`p` surface group modulo `p^m` is `ℤ/p^m(−1)`**: `exists_H2_equiv` with
 coefficients `ℤ/p^m`; `y ∈ π₁(X)` acts by the inverse of the cyclotomic character modulo
 `p^m` (SG, #702).
@@ -290,6 +283,69 @@ private theorem card_H2_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 
       p ^ n := by
   obtain ⟨e, -⟩ := exists_H2_equiv_zmod p hF hg n
   exact (Nat.card_congr e.toEquiv).trans (Nat.card_zmod _)
+
+private theorem card_H1_zmod [CharZero K] [CharZero F] (hF : IsCurveFunctionField K F) (n : ℕ) :
+    Nat.card (continuousCohomology 1 (trivialRep ℤ (ZMod (p ^ n)) (GeomProP K F p))) =
+      p ^ (2 * genus K F * n) := by
+  have hp : p.Prime := Fact.out
+  have : NeZero (p ^ n) := ⟨pow_ne_zero n hp.ne_zero⟩
+  have h := PartI.index_powRange_geomTate K F hF p n
+  exact (Standard.card_H1_trivial_zmod (G := GeomProP K F p) (p ^ n)
+    (h.trans_ne (pow_ne_zero _ hp.ne_zero))).trans h
+
+/-- **The trace on `H²` of a pro-`p` surface group, modulo `p^m`**: `bijective_sum_two` with
+coefficients `ℤ/p^m` (SG, #702).
+
+**Standard result**, with the references of `bijective_sum_two`. -/
+theorem bijective_sum_two_zmod [CharZero F] (hF : IsCurveFunctionField K F)
+    (hg : 1 ≤ genus K F) (m : ℕ) (U : Subgroup (GeomProP K F p))
+    (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
+    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (X := permRep ℤ (ZMod (p ^ m)) U) (permRep.sum U) 2) := by
+  have hp : p.Prime := Fact.out
+  have : CharZero K := ((algebraMap K F).charZero_iff (algebraMap K F).injective).mpr ‹_›
+  have : CompactSpace U :=
+    isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  obtain ⟨d, hd⟩ : ∃ d, 2 * genus K F = d + 2 := ⟨2 * genus K F - 2, by omega⟩
+  obtain ⟨C, E, _, _, _, _, hE, hgE, ⟨e⟩⟩ := PartI.exists_curve_geomProP_equiv hF p U hU
+  have : CharZero C := ((algebraMap C E).charZero_iff (algebraMap C E).injective).mpr ‹_›
+  have hgE' : 2 * genus C E = U.index * d + 2 := by
+    rw [show 2 * (genus K F : ℤ) - 2 = d by omega] at hgE
+    have h : 2 * (genus C E : ℤ) = U.index * d + 2 := by linarith
+    exact_mod_cast h
+  have hgE₁ : 1 ≤ genus C E := by omega
+  -- Shapiro, then transport along `e`
+  have hperm (n : ℕ) : Nat.card (continuousCohomology n (permRep ℤ (ZMod (p ^ m)) U)) =
+      Nat.card (continuousCohomology n (trivialRep ℤ (ZMod (p ^ m)) (GeomProP C E p))) :=
+    (Nat.card_congr (Equiv.ofBijective _
+      (bijective_shapiroMap ℤ (ZMod (p ^ m)) U hU n))).trans
+        (Standard.card_trivial_of_continuousMulEquiv e (p ^ m) n)
+  -- `ℤ/p` is `ℤ/p^1`
+  have hone (n : ℕ) : Nat.card (continuousCohomology n (trivialRep ℤ (ZMod p) (GeomProP K F p))) =
+      Nat.card (continuousCohomology n (trivialRep ℤ (ZMod (p ^ 1)) (GeomProP K F p))) :=
+    congrArg (fun N : ℕ ↦ Nat.card (continuousCohomology n
+      (trivialRep ℤ (ZMod N) (GeomProP K F p)))) (pow_one p).symm
+  have h₀ : Nat.card (continuousCohomology 0 (trivialRep ℤ (ZMod p) (GeomProP K F p))) = p :=
+    Standard.card_H0_trivial_zmod p
+  have h₁ : Nat.card (continuousCohomology 1 (trivialRep ℤ (ZMod p) (GeomProP K F p))) =
+      p ^ (d + 2) := by rw [hone, card_H1_zmod p hF 1, mul_one, hd]
+  have h₂ : Nat.card (continuousCohomology 2 (trivialRep ℤ (ZMod p) (GeomProP K F p))) = p := by
+    rw [hone, card_H2_zmod p hF hg 1, pow_one]
+  have key := Standard.bijective_sum_two_of_counts (isProP_geomProP K F p) d
+    (fun n hn ↦ by
+      interval_cases n
+      · exact Nat.finite_of_card_ne_zero (h₀.trans_ne hp.ne_zero)
+      · exact Nat.finite_of_card_ne_zero (h₁.trans_ne (pow_ne_zero _ hp.ne_zero))
+      · exact Nat.finite_of_card_ne_zero (h₂.trans_ne hp.ne_zero))
+    (by rw [h₀, h₁, h₂]; exact (show p * p * p ^ d = p ^ (d + 2) by ring).le)
+    m U hU
+    (by
+      rw [hperm 0, hperm 1, hperm 2, Standard.card_H0_trivial_zmod, card_H1_zmod p hE m,
+        card_H2_zmod p hE hgE₁ m, hgE']
+      exact (show p ^ ((U.index * d + 2) * m) =
+        p ^ m * p ^ m * ((p ^ m) ^ U.index) ^ d by ring).le)
+    (by rw [hperm 2, card_H2_zmod p hE hgE₁ m, card_H2_zmod p hF hg m])
+  exact key
 
 /-- Reduction of a class with trivial coefficients commutes with the pullback by
 an automorphism (draft §5, `splitglobal.tex` lines 137–154). -/
