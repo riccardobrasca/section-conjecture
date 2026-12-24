@@ -1,0 +1,101 @@
+diff --git a/TauCeti/GroupTheory/Solvable.lean b/TauCeti/GroupTheory/Solvable.lean
+index 42278e8..8ed2ae3 100644
+--- a/TauCeti/GroupTheory/Solvable.lean
++++ b/TauCeti/GroupTheory/Solvable.lean
+@@ -83,8 +83,12 @@ theorem _root_.Group.IsSolvable.exists_normal_index_prime (G : Type*) [Group G]
+   · exact absurd h (Group.IsSolvable.commutator_lt_top_of_nontrivial G).ne
+   have : M.Normal := .of_commutator_le (G := G) hle
+   have := Subgroup.Normal.quotient_commutative_iff_commutator_le.mpr hle
+-  exact ⟨M, inferInstance,
+-    M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp (Group.isSimpleGroup_of_isCoatom hM)⟩
++  have hQ : IsSimpleOrder (Subgroup (G ⧸ M)) :=
++    ((QuotientGroup.comapMk'OrderIso M).isSimpleOrder_iff).mpr
++      (Set.isSimpleOrder_Ici_iff_isCoatom.mpr hM)
++  have : Nontrivial (G ⧸ M) := QuotientGroup.nontrivial_iff.mpr hM.ne_top
++  have hs : IsSimpleGroup (G ⧸ M) := ⟨fun H _ ↦ eq_bot_or_eq_top H⟩
++  exact ⟨M, inferInstance, M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp hs⟩
+ 
+ universe u v
+ 
+diff --git a/TauCeti/NumberTheory/LocalField/Logarithm.lean b/TauCeti/NumberTheory/LocalField/Logarithm.lean
+index 89cf9bf..1d4431c 100644
+--- a/TauCeti/NumberTheory/LocalField/Logarithm.lean
++++ b/TauCeti/NumberTheory/LocalField/Logarithm.lean
+@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
+ -/
+ module
+ 
+-public import Mathlib.Analysis.Normed.Algebra.Logarithm
++public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
+ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+@@ -67,6 +67,18 @@ greater depth means a smaller value; an inequality `v_K(a) > v_K(b)` above is st
+ public section
+ noncomputable section
+ 
++-- The pinned Mathlib predates the logarithm module. Only the defining series
++-- over a field and its value at one are needed here.
++def NormedSpace.log {K : Type*} [Field K] [TopologicalSpace K] (x : K) : K :=
++  ∑' n : ℕ, (-1) ^ (n + 1) / n * (x - 1) ^ n
++
++@[simp] theorem NormedSpace.log_one {K : Type*} [Field K] [TopologicalSpace K] :
++    NormedSpace.log (1 : K) = 0 := by
++  unfold NormedSpace.log
++  have h (n : ℕ) : (-1 : K) ^ (n + 1) / n * (1 - 1) ^ n = 0 := by
++    cases n <;> simp
++  simp only [h, tsum_zero]
++
+ open Filter Topology ValuativeRel IsNonarchimedeanLocalField NormedSpace
+ 
+ namespace TauCeti
+@@ -119,8 +131,7 @@ theorem hasSum_log_of_mem_unitFiltration_one (p : ℕ) [Fact p.Prime]
+     rw [← mul_le_mul_iff_left₀ (pow_pos hγ0 (absoluteRamificationIndex K p * padicValNat p n)),
+       valuation_logSeries_coeff_mul p hπ hn0, ← pow_add, map_pow]
+     exact (pow_le_pow_left₀ zero_le hxγ n).trans (pow_le_pow_right_of_le_one' hγ1.le hn)
+-  rw [log_eq_tsum K]
+-  simpa only [smul_eq_mul] using hsum.hasSum
++  exact hsum.hasSum
+ 
+ /-- The difference of two logarithm series on `U(K,1)`, summed termwise. -/
+ private theorem hasSum_log_sub_log (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] {u w : Kˣ}
+diff --git a/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean b/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
+index 1f5d96c..8c80647 100644
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
+@@ -61,7 +61,7 @@ theorem unitsMap_mem_unitFiltration_iff (σ : L ≃ₐ[K] L) {i : ℕ} {x : Lˣ}
+   have hsub : valuation L (σ (x : L) - 1) = valuation L ((x : L) - 1) := by
+     simpa only [map_sub, map_one] using σ.valuation_eq ((x : L) - 1)
+   rw [mem_unitFiltration_iff_valuation_le hπ, mem_unitFiltration_iff_valuation_le hπ]
+-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
++  simp only [Units.coe_map, MonoidHom.coe_coe]
+   rw [σ.valuation_eq, hsub]
+ 
+ /-- Every automorphism of a finite extension of a nonarchimedean local field maps each step of
+@@ -125,7 +125,12 @@ theorem map_log_of_mem_unitFiltration_one (σ : L ≃ₐ[K] L) (p : ℕ) [Fact p
+   have h := (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toAddMonoidHom
+     σ.continuous_of_valuativeExtension
+   have h' := hasSum_log_of_mem_unitFiltration_one p (σ.unitsMap_mem_unitFiltration_iff.mpr hu)
+-  rw [Units.coe_map, MonoidHom.coe_ofClass] at h'
++  rw [Units.coe_map, MonoidHom.coe_coe] at h'
++  have : T2Space L := by
++    rw [← normalizedNormedField_topology_eq L]
++    let := normalizedNormedField L
++    let : TopologicalSpace L := normalizedNormedFieldTopology L
++    infer_instance
+   refine h.unique (h'.congr_fun fun n ↦ ?_)
+   simp
+ 
+diff --git a/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean b/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
+index 6d30708..ed62a15 100644
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
+@@ -314,7 +314,7 @@ theorem unitsMap_mem_filtration (σ : L ≃ₐ[K] L) (hσ : ∀ a ∈ A, σ •
+     (hx : x ∈ hA.filtration j) : Units.map (σ : L →* L) x ∈ hA.filtration j := by
+   obtain ⟨a, ha, hx⟩ := hx
+   refine ⟨σ • a, hσ a ha, ?_⟩
+-  rw [Units.coe_map, MonoidHom.coe_ofClass, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
++  rw [Units.coe_map, MonoidHom.coe_coe, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
+     smul_one, smul_comm]
+ 
+ end IsUnitFiltrationLattice
