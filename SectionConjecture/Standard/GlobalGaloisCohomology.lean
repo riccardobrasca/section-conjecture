@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.PrimeEulerInduction
 import SectionConjecture.Standard.ArchimedeanConjugation
 import SectionConjecture.Standard.EulerDimension
 import SectionConjecture.Standard.FiniteRamification
@@ -35,9 +36,12 @@ A proof of the Euler formula itself can use the independent results for degrees 
 and one below. Any required degree-two finiteness argument must be independent of
 `finite_continuousCohomology_galS`, which is a consequence of that formula.
 
-It is reduced here, as in Milne's proof of Theorem I.5.1, to the
-multiplicativity of the Euler quotient along short exact sequences (Lemma I.5.3) and to
-modules killed by a prime, by dévissage along the `p`-torsion subgroup.
+The prime-exponent case is the remaining Euler input. Finite coinduction and the Euler
+identity for these coefficients show that restriction to the real places is injective
+in degree three and surjective in degree two. Counting the images of the connecting maps
+then gives the full identity by induction on the order of the module. In particular,
+multiplicativity follows for arbitrary short exact sequences. The prime-exponent proof
+must be independent of this multiplicativity statement.
 
 Local Tate duality and global reciprocity for cup products, the rest of item B9, need cup
 products and localization maps for continuous cohomology (item A10). They are not stated here.
@@ -166,36 +170,12 @@ noncomputable def eulerQuotient {G : Type} [Group G] [TopologicalSpace G] [IsTop
     (Nat.card (continuousCohomology 1 (ofDiscreteModule ℤ G M)) *
       ∏ v, Nat.card {m : M // c v • m = m} : ℕ)
 
-/-- **Standard result.** The Euler quotient is multiplicative. Let `K` be a number field, `S` a
-finite set of rational primes and `0 → A → B → C → 0` a short exact sequence of finite discrete
-`G_{K,S}`-modules whose orders are divisible only by primes in `S`. Let `c v` be as in
-`card_continuousCohomology_one_galS`. Then `φ(B) = φ(A) · φ(C)` for `φ = eulerQuotient`.
-All cohomology groups here are finite (Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
-Corollary 4.15, p. 62), so the natural cardinals are their orders. J. S. Milne, *Arithmetic
-Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Lemma 5.3 (p. 69). The proof truncates
-the long exact sequence in degree five, uses Theorem 4.10 (c) to replace degrees at least three
-by the real places, and the Herbrand quotient and periodicity for groups of order two. -/
-theorem eulerQuotient_galS_eq_mul (S : Finset ℕ) (c : NumberField.InfinitePlace K → Gal(Kb/K))
-    (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
-      ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
-    {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-    [DistribMulAction (GalS K Kb S) A] [ContinuousSMul (GalS K Kb S) A]
-    [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
-    [DistribMulAction (GalS K Kb S) B] [ContinuousSMul (GalS K Kb S) B] [Finite B]
-    [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
-    [DistribMulAction (GalS K Kb S) C] [ContinuousSMul (GalS K Kb S) C]
-    (E : DiscreteShortExact (GalS K Kb S) A B C)
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card B → q ∈ S) :
-    eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) B =
-      eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) A *
-        eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) C := by
-  sorry
-
 /-- **Standard result.** Tate's global Euler characteristic formula for a module killed by a
 prime: the case of `card_continuousCohomology_one_galS` in which `p • M = 0` for a prime `p`.
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, proof of
-Theorem 5.1 (pp. 69–70), after Lemma 5.3 reduces the theorem to this case: Lemma 5.4 and the
-reduction to a cyclic extension of order prime to `p` containing `μ_p`. -/
+Theorem 5.1 (pp. 69–70), including Lemma 5.4 and the reduction to a cyclic
+extension of order prime to `p` containing `μ_p`. Here the proof of multiplicativity uses
+this prime-exponent case, so this goal must be proved independently of multiplicativity. -/
 theorem card_continuousCohomology_one_galS_of_nsmul_eq_zero (S : Finset ℕ)
     (c : NumberField.InfinitePlace K → Gal(Kb/K))
     (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
@@ -229,6 +209,14 @@ private theorem eulerQuotient_galS_eq_one_iff (S : Finset ℕ)
     exact Nat.card_pos.ne'
   rw [eulerQuotient, div_eq_one_iff_eq (by exact_mod_cast hden), Nat.cast_inj, eq_comm]
 
+omit [CharZero Kb] in
+private theorem totallyDisconnectedSpace_galS (S : Set ℕ) :
+    TotallyDisconnectedSpace (GalS K Kb S) := by
+  have : TotallyDisconnectedSpace Gal(Kb/K) :=
+    inferInstanceAs (TotallyDisconnectedSpace (InfiniteGalois.profiniteGalGrp K Kb))
+  have : IsClosed (ramKernel K Kb S : Set Gal(Kb/K)) := Subgroup.isClosed_topologicalClosure _
+  infer_instance
+
 /-- Dévissage along `0 → M[p] → M → M ⧸ M[p] → 0` for a prime `p` dividing `#M`. -/
 private theorem eulerQuotient_galS_eq_one (S : Finset ℕ)
     (c : NumberField.InfinitePlace K → Gal(Kb/K))
@@ -238,47 +226,52 @@ private theorem eulerQuotient_galS_eq_one (S : Finset ℕ)
       [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M],
       Nat.card M = n → (∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) →
       eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) M = 1 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro M _ _ _ _ _ _ hn hS
-  have elem (p : ℕ) (hp : p.Prime) (hpM : ∀ m : M, p • m = 0) :
-      eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) M = 1 :=
-    (eulerQuotient_galS_eq_one_iff K Kb S _ M).mpr
-      (card_continuousCohomology_one_galS_of_nsmul_eq_zero K Kb S c hc M hS hp hpM)
-  rcases subsingleton_or_nontrivial M with _ | _
-  · exact elem 2 Nat.prime_two fun _ ↦ Subsingleton.elim _ _
-  obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd (Finite.one_lt_card_iff_nontrivial.mpr ‹_›).ne'
-  let P : AddSubgroup M := (nsmulAddMonoidHom p : M →+ M).ker
-  have hPmem (x : M) : x ∈ P ↔ p • x = 0 := AddMonoidHom.mem_ker
-  by_cases hP : P = ⊤
-  · exact elem p hp fun m ↦ (hPmem m).mp (hP ▸ AddSubgroup.mem_top m)
-  have hPs : ∀ g : GalS K Kb S, ∀ x ∈ P, g • x ∈ P := fun g x hx ↦ by
-    rw [hPmem] at hx ⊢
-    rw [smul_comm, hx, smul_zero]
-  let := P.restrictDistribMulAction hPs
-  let := P.quotientDistribMulAction hPs
-  have : ContinuousSMul (GalS K Kb S) P := P.restrictDistribMulAction_continuousSMul hPs
-  have : ContinuousAdd M := ⟨continuous_of_discreteTopology⟩
-  have : ContinuousSMul (GalS K Kb S) (M ⧸ P) := P.quotientDistribMulAction_continuousSMul hPs
-  have hcard : Nat.card M = Nat.card (M ⧸ P) * Nat.card P :=
-    AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup P
-  have hQ : 1 < Nat.card (M ⧸ P) := AddSubgroup.one_lt_index_of_ne_top hP
-  have hPc : 1 < Nat.card P := by
-    have : Fact p.Prime := ⟨hp⟩
-    obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p hpd
-    have hx0 : (⟨x, (hPmem x).mpr (hx ▸ addOrderOf_nsmul_eq_zero x)⟩ : P) ≠ 0 := by
-      intro h
-      have : x = 0 := congrArg Subtype.val h
-      rw [this, addOrderOf_zero] at hx
-      exact hp.one_lt.ne hx
-    exact Finite.one_lt_card_iff_nontrivial.mpr ⟨_, _, hx0⟩
-  have hdvd {q : ℕ} {X : Type} (hX : Nat.card X ∣ Nat.card M) :
-      q.Prime → q ∣ Nat.card X → q ∈ S := fun hq h ↦ hS q hq (h.trans hX)
-  rw [eulerQuotient_galS_eq_mul K Kb S c hc (DiscreteShortExact.ofAddSubgroup P hPs) hS,
-    ih _ (by rw [← hn, hcard]; exact lt_mul_of_one_lt_left Nat.card_pos hQ) P rfl
-      fun q ↦ hdvd (AddSubgroup.card_addSubgroup_dvd_card P),
-    ih _ (by rw [← hn, hcard]; exact lt_mul_of_one_lt_right Nat.card_pos hPc) (M ⧸ P) rfl
-      fun q ↦ hdvd (AddSubgroup.card_quotient_dvd_card P), one_mul]
+  intro M _ _ _ _ _ _ _ hS
+  have : TotallyDisconnectedSpace (GalS K Kb S) := totallyDisconnectedSpace_galS K Kb S
+  let D : PrimeEulerData S (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro v
+      exact (map_pow (galSMk (K := K) (Kb := Kb) S) (c v) 2).symm.trans
+        (by rw [archimedean_conjugation_sq c hc, map_one])
+    · intro T _ _ _ _ _ _
+      exact finite_continuousCohomology_one_galS K Kb S _ (isFiniteDiscreteRep_ofDiscreteModule T)
+    · intro T _ _ _ _ _ _ hs p hp ht
+      exact card_continuousCohomology_one_galS_of_nsmul_eq_zero K Kb S c hc T hs hp ht
+  exact (eulerQuotient_galS_eq_one_iff K Kb S _ M).mpr (D.toEulerData.euler M hS)
+
+/-- **Standard result.** The Euler quotient is multiplicative. Let `K` be a number field, `S` a
+finite set of rational primes and `0 → A → B → C → 0` a short exact sequence of finite discrete
+`G_{K,S}`-modules whose orders are divisible only by primes in `S`. Let `c v` be as in
+`card_continuousCohomology_one_galS`. Then `φ(B) = φ(A) · φ(C)` for `φ = eulerQuotient`.
+All cohomology groups here are finite (Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+Corollary 4.15, p. 62), so the natural cardinals are their orders. J. S. Milne, *Arithmetic
+Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Lemma 5.3 (p. 69). Milne truncates
+the long exact sequence in degree five, uses Theorem 4.10 (c) to replace degrees at least three
+by the real places, and uses periodicity for groups of order two. Here we derive the result
+from the prime-exponent case of the Euler formula by comparing the degree-two boundaries. -/
+theorem eulerQuotient_galS_eq_mul (S : Finset ℕ) (c : NumberField.InfinitePlace K → Gal(Kb/K))
+    (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
+      ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
+    {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+    [DistribMulAction (GalS K Kb S) A] [ContinuousSMul (GalS K Kb S) A]
+    [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction (GalS K Kb S) B] [ContinuousSMul (GalS K Kb S) B] [Finite B]
+    [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
+    [DistribMulAction (GalS K Kb S) C] [ContinuousSMul (GalS K Kb S) C]
+    (E : DiscreteShortExact (GalS K Kb S) A B C)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card B → q ∈ S) :
+    eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) B =
+      eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) A *
+        eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) C := by
+  have := Finite.of_injective _ E.incl_injective
+  have := Finite.of_surjective _ E.proj_surjective
+  have hA (q : ℕ) (hq : q.Prime) (hd : q ∣ Nat.card A) : q ∈ S :=
+    hS q hq (hd.trans (by rw [card_of_discreteShortExact E]; exact dvd_mul_right _ _))
+  have hC (q : ℕ) (hq : q.Prime) (hd : q ∣ Nat.card C) : q ∈ S :=
+    hS q hq (hd.trans (by rw [card_of_discreteShortExact E]; exact dvd_mul_left _ _))
+  rw [eulerQuotient_galS_eq_one K Kb S c hc _ B rfl hS,
+    eulerQuotient_galS_eq_one K Kb S c hc _ A rfl hA,
+    eulerQuotient_galS_eq_one K Kb S c hc _ C rfl hC, one_mul]
 
 /-- **Standard result.** Tate's global Euler characteristic formula. Let `K` be a number field,
 `S` a finite set of rational primes and `M` a finite discrete `G_{K,S}`-module whose order is
@@ -305,14 +298,6 @@ theorem card_continuousCohomology_one_galS (S : Finset ℕ) (M : TopRep.{0} ℤ 
     (eulerQuotient_galS_eq_one K Kb S c hc _ M.V rfl hS)
   simp only [← fun n ↦ Nat.card_congr (ofDiscreteModuleRestrictScalarsIntEquiv M n).toEquiv]
   exact h
-
-omit [CharZero Kb] in
-private theorem totallyDisconnectedSpace_galS (S : Set ℕ) :
-    TotallyDisconnectedSpace (GalS K Kb S) := by
-  have : TotallyDisconnectedSpace Gal(Kb/K) :=
-    inferInstanceAs (TotallyDisconnectedSpace (InfiniteGalois.profiniteGalGrp K Kb))
-  have : IsClosed (ramKernel K Kb S : Set Gal(Kb/K)) := Subgroup.isClosed_topologicalClosure _
-  infer_instance
 
 private theorem exists_eulerData_galS (S : Finset ℕ) :
     ∃ c : NumberField.InfinitePlace K → GalS K Kb S,

@@ -64,6 +64,55 @@ private theorem lift_fixed_of_tateVanishing (hc : ∀ i, c i ^ 2 = 1)
     abel
   · rw [map_sub, (E.exact _).mpr ⟨b, rfl⟩, sub_zero]
 
+/-- Fixed-point orders multiply if the projection maps fixed points onto fixed points. -/
+theorem card_fixed_of_lift_fixed (E : DiscreteShortExact G A B C) (c : G)
+    (hLift : ∀ x : C, c • x = x → ∃ y : B, c • y = y ∧ E.proj y = x) :
+    Nat.card {x : B // c • x = x} =
+      Nat.card {x : A // c • x = x} * Nat.card {x : C // c • x = x} := by
+  let F (z : {x : B // c • x = x}) : {x : C // c • x = x} :=
+    ⟨E.proj z, by rw [← E.proj_equivariant, z.property]⟩
+  choose s hs hproj using fun z : {x : C // c • x = x} ↦ hLift z z.property
+  let e (z : {x : A // c • x = x} × {x : C // c • x = x}) : {x : B // c • x = x} :=
+    ⟨E.incl z.1 + s z.2, by rw [smul_add, ← E.incl_equivariant, z.1.property, hs]⟩
+  have h (z : {x : A // c • x = x} × {x : C // c • x = x}) : F (e z) = z.2 := by
+    apply Subtype.ext
+    change E.proj (E.incl z.1 + s z.2) = z.2.val
+    rw [map_add, (E.exact _).mpr ⟨_, rfl⟩, zero_add, hproj]
+  rw [← Nat.card_prod, eq_comm]
+  apply Nat.card_congr
+  refine Equiv.ofBijective e ⟨fun z w he ↦ ?_, fun y ↦ ?_⟩
+  · have h₂ : z.2 = w.2 := by rw [← h z, he, h]
+    refine Prod.ext (Subtype.ext (E.incl_injective ?_)) h₂
+    have := congrArg Subtype.val he
+    change E.incl z.1 + s z.2 = E.incl w.1 + s w.2 at this
+    rw [h₂] at this
+    exact add_right_cancel this
+  · obtain ⟨a, ha⟩ := (E.exact (y - s (F y))).mp (by
+      rw [map_sub, hproj]
+      exact sub_self _)
+    have hfix : c • a = a := E.incl_injective (by
+      rw [E.incl_equivariant, ha, smul_sub, y.property, hs])
+    refine ⟨(⟨a, hfix⟩, F y), Subtype.ext ?_⟩
+    change E.incl a + s (F y) = y
+    rw [ha, sub_add_cancel]
+
+/-- A retraction commuting with the action of an element makes fixed-point orders
+multiplicative along the short exact sequence. -/
+theorem card_fixed_of_equivariant_retraction (E : DiscreteShortExact G A B C) (c : G)
+    (r : B →+ A) (hr : Function.LeftInverse r E.incl) (hre : ∀ y, r (c • y) = c • r y) :
+    Nat.card {x : B // c • x = x} =
+      Nat.card {x : A // c • x = x} * Nat.card {x : C // c • x = x} := by
+  apply card_fixed_of_lift_fixed E c
+  intro x hx
+  obtain ⟨y, rfl⟩ := E.proj_surjective x
+  obtain ⟨a, ha⟩ := (E.exact (c • y - y)).mp (by
+    rw [map_sub, E.proj_equivariant, hx, sub_self])
+  have ha' : a = c • r y - r y := (hr a).symm.trans (by
+    simpa only [map_sub, hre] using congrArg r ha)
+  refine ⟨y - E.incl (r y), ?_, ?_⟩
+  · rw [smul_sub, ← E.incl_equivariant, sub_eq_sub_iff_sub_eq_sub, ← map_sub, ← ha', ha]
+  · rw [map_sub, (E.exact _).mpr ⟨_, rfl⟩, sub_zero]
+
 include E
 
 /-- In a short exact sequence, vanishing on the first two modules implies
@@ -93,30 +142,6 @@ theorem card_fixed_of_tateVanishing (hc : ∀ i, c i ^ 2 = 1) (hA : TateVanishin
     (i : ι) :
     Nat.card {x : B // c i • x = x} =
       Nat.card {x : A // c i • x = x} * Nat.card {x : C // c i • x = x} := by
-  let F (z : {x : B // c i • x = x}) : {x : C // c i • x = x} :=
-    ⟨E.proj z, by rw [← E.proj_equivariant, z.property]⟩
-  choose s hs hproj using fun z : {x : C // c i • x = x} ↦
-    lift_fixed_of_tateVanishing E hc hA i z z.property
-  let e (z : {x : A // c i • x = x} × {x : C // c i • x = x}) : {x : B // c i • x = x} :=
-    ⟨E.incl z.1 + s z.2, by rw [smul_add, ← E.incl_equivariant, z.1.property, hs]⟩
-  have h (z) : F (e z) = z.2 := by
-    apply Subtype.ext
-    change E.proj (E.incl z.1 + s z.2) = z.2.val
-    rw [map_add, (E.exact _).mpr ⟨_, rfl⟩, zero_add, hproj]
-  rw [← Nat.card_prod, eq_comm]
-  apply Nat.card_congr
-  refine Equiv.ofBijective e ⟨fun z w he ↦ ?_, fun y ↦ ?_⟩
-  · have h₂ : z.2 = w.2 := by rw [← h z, he, h]
-    refine Prod.ext (Subtype.ext (E.incl_injective ?_)) h₂
-    have := congrArg Subtype.val he
-    change E.incl z.1 + s z.2 = E.incl w.1 + s w.2 at this
-    rw [h₂] at this
-    exact add_right_cancel this
-  · obtain ⟨a, ha⟩ := (E.exact (y - s (F y))).mp (by rw [map_sub, hproj]; exact sub_self _)
-    have hfix : c i • a = a := E.incl_injective (by
-      rw [E.incl_equivariant, ha, smul_sub, y.property, hs])
-    refine ⟨(⟨a, hfix⟩, F y), Subtype.ext ?_⟩
-    change E.incl a + s (F y) = y
-    rw [ha, sub_add_cancel]
+  exact card_fixed_of_lift_fixed E (c i) (lift_fixed_of_tateVanishing E hc hA i)
 
 end SectionConjecture.Standard
