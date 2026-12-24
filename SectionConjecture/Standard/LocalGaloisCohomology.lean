@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.LocalDimension
 import SectionConjecture.Standard.LocalCohomologyTwo
 import Mathlib.NumberTheory.Padics.LocalField
 import Mathlib.FieldTheory.AbsoluteGaloisGroup
@@ -76,6 +77,7 @@ theorem finite_continuousCohomology_padic_of_le_one
 
 end
 
+attribute [local instance] TopRep.distribMulAction in
 include p in
 /-- **Standard result.** The absolute Galois group of a finite extension `k` of `ℚ_p` has
 cohomological dimension `2`: the cohomology of a finite discrete module vanishes in degrees
@@ -85,7 +87,15 @@ J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
 theorem subsingleton_continuousCohomology_padic (M : TopRep.{0} ℤ (Field.absoluteGaloisGroup k))
     (hM : IsFiniteDiscrete k M) {n : ℕ} (hn : 3 ≤ n) :
     Subsingleton (continuousCohomology n M) := by
-  sorry
+  let : Finite M.V := hM.finite
+  let : DiscreteTopology M.V := hM.discrete
+  let : ContinuousSMul (Field.absoluteGaloisGroup k) M.V := ⟨hM.continuous_action⟩
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  exact subsingleton_continuousCohomology_of_forall_prime_cd_le M
+    (local_cohomologicalDimensionAt_le_two k) hn
 
 include p in
 /-- **Standard result.** The continuous cohomology of a finite discrete Galois module over a
