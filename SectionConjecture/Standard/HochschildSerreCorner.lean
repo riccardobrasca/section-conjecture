@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
+import SectionConjecture.Foundations.RationalCornerShift
 import SectionConjecture.Standard.CupOneHomotopy
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.GradedComm
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeCast
@@ -14,11 +15,12 @@ l.338–346, "the two outside graded pieces are one-dimensional and pair perfect
 
 * `Standard.cup_eq_signed_flip`: graded commutativity of the cup product in every bidegree,
   `a ⌣ b = (-1)^{mn} b ⌣ a`, through Steenrod's cup-one product (`Standard/CupOneHomotopy.lean`).
-* `Standard.rat_cup_inflation_ne_zero_of_restriction_ne_zero` (`sorry`): for an extension
+* `Standard.rat_cup_inflation_ne_zero_of_restriction_ne_zero`: for an extension
   `1 → N → G → Q → 1` with `cd_p Q ≤ 2` and `cd_p N ≤ 2`, the product of a nonzero class inflated
   from `H²(Q, -)` with a class of nonzero restriction to `N` is nonzero, when the coefficients
   identify `E₂^{2,0}` with `E₂^{2,2} = H⁴(G, -)`. It is the product
-  `E₂^{2,0} × E₂^{0,2} → E₂^{2,2}` of the Hochschild–Serre spectral sequence.
+  `E₂^{2,0} × E₂^{0,2} → E₂^{2,2}` of the Hochschild–Serre spectral sequence, and is proved by the
+  dimension shift of `Foundations/RationalCornerShift.lean`.
 -/
 
 namespace SectionConjecture.Standard
@@ -79,8 +81,11 @@ Math. Ann. 280 (1988), 207–245, §2–3 (the spectral sequence for continuous 
 
 Searched Mathlib and TauCeti for the Hochschild–Serre spectral sequence with non-discrete
 coefficients and its products: neither has it (see the module docstrings of
-`Standard/HochschildSerreCup.lean` and `Standard/HochschildSerreCupRational.lean`). Needs further
-decomposition. -/
+`Standard/HochschildSerreCup.lean` and `Standard/HochschildSerreCupRational.lean`).
+
+Proof: from `Foundations.CornerShift.cup_inflation_ne_zero_of_finiteDimensional`, which shifts
+dimensions twice with the coinduced modules `C(G, -)` instead of using the spectral sequence. It
+uses none of `hcdQ`, `hfinN` and `hB₀c`. -/
 theorem rat_cup_inflation_ne_zero_of_restriction_ne_zero
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -103,7 +108,8 @@ theorem rat_cup_inflation_ne_zero_of_restriction_ne_zero
     (hA : Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res (j : N →* G) A)) = 1)
     (w : continuousCohomology 2 B₀) (hw : w ≠ 0) (a : continuousCohomology 2 A)
     (ha : (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) A)) 2).hom a ≠ 0) :
-    μ.cup 2 2 ((ContinuousCohomology.map f φ 2).hom w) a ≠ 0 := by
-  sorry
+    μ.cup 2 2 ((ContinuousCohomology.map f φ 2).hom w) a ≠ 0 :=
+  Foundations.CornerShift.cup_inflation_ne_zero_of_finiteDimensional f hf j hj hjf p hcdN hAc hCc
+    B₀ hB₀ φ μ hμ hA w hw a ha
 
 end SectionConjecture.Standard
