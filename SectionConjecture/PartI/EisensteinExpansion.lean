@@ -330,20 +330,20 @@ theorem norm_coeff_pow_mul_le {P F : ℂ_[p][X]} (hPm : P.Monic) (he : 1 ≤ P.n
 end EisensteinExpansion
 
 open EisensteinExpansion in
-/-- **The Eisenstein expansion at bounded different** (draft Lemma 2.4, `lem:eisen`,
-intnorms.tex l.321–330). Suppose `∂(L/k) ≤ H` and `G ∈ R[[t]]` satisfies `G(ϖ) = 0` and
-`G' ∈ p^n R[[t]]`. For any fixed `a, N` and all `n` large enough in terms of `p, H, a, N`,
-`G ∈ (p^a, t^{Ne}) R[[t]]`. -/
-theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
+/-- **The Eisenstein expansion at bounded different, polynomial form** (draft Lemma 2.4,
+`lem:eisen`, intnorms.tex l.321–330). Suppose `∂(L/k) ≤ H`, and `G ∈ R[t]` has
+`‖G(ϖ)‖ ≤ p^{-n}` and `G' ∈ p^n R[t]`. For any fixed `a, N` and all `n` large enough in terms
+of `p, H, a, N`, `G ∈ (p^a, t^{Ne}) R[t]`. -/
+theorem eisenstein_expansion_poly (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
     ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ L₀ : IntermediateField ℚ_[p] ℂ_[p], FiniteDimensional ℚ_[p] L₀ →
       (∀ x ∈ L₀, x ≠ 0 → ∃ m : ℤ, ‖x‖ = (p : ℝ) ^ m) →
       ∀ (P : ℂ_[p][X]) (ϖ : ℂ_[p]), P.Monic → 1 ≤ P.natDegree → (∀ i, P.coeff i ∈ L₀) →
         (∀ i < P.natDegree, ‖P.coeff i‖ < 1) → ‖P.coeff 0‖ = (p : ℝ)⁻¹ →
         P.eval ϖ = 0 → (p : ℝ) ^ (-H) ≤ ‖P.derivative.eval ϖ‖ →
-      ∀ c : ℕ → ℂ_[p], (∀ i, c i ∈ L₀ ∧ ‖c i‖ ≤ 1) →
-        HasSum (fun i ↦ c i * ϖ ^ i) 0 →
-        (∀ i : ℕ, ‖((i + 1 : ℕ) : ℂ_[p]) * c (i + 1)‖ ≤ (p : ℝ) ^ (-(n : ℤ))) →
-        ∀ i < N * P.natDegree, ‖c i‖ ≤ (p : ℝ) ^ (-(a : ℤ)) := by
+      ∀ G : ℂ_[p][X], (∀ i, G.coeff i ∈ L₀ ∧ ‖G.coeff i‖ ≤ 1) →
+        ‖G.eval ϖ‖ ≤ (p : ℝ) ^ (-(n : ℤ)) →
+        (∀ i, ‖G.derivative.coeff i‖ ≤ (p : ℝ) ^ (-(n : ℤ))) →
+        ∀ i < N * P.natDegree, ‖G.coeff i‖ ≤ (p : ℝ) ^ (-(a : ℤ)) := by
   classical
   have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   have hp0 : (0 : ℝ) < p := zero_lt_one.trans hp1
@@ -360,7 +360,7 @@ theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
   have hC00 : 0 ≤ C0 := zero_le_one.trans hC01
   set B : ℝ := p * D ^ J0 * C0 with hB_def
   obtain ⟨n₀, hn₀⟩ := pow_unbounded_of_one_lt (B * (p : ℝ) ^ a) hp1
-  refine ⟨n₀, fun n hn L₀ _ hL P ϖ hPm he hPL hPc hP0 hr hd c' hc' hsum hder i hi ↦ ?_⟩
+  refine ⟨n₀, fun n hn L₀ _ hL P ϖ hPm he hPL hPc hP0 hr hd G hG hGev hGder i hi ↦ ?_⟩
   -- Facts about `P` and `ϖ`.
   have hPc' : ∀ i < P.natDegree, ‖P.coeff i‖ ≤ (p : ℝ)⁻¹ := fun i hi ↦
     norm_le_inv_of_lt_one hL (hPL i) (hPc i hi)
@@ -381,51 +381,16 @@ theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
     refine (inv_anti₀ (Real.rpow_pos_of_pos hp0 H) (le_max_right _ _)).trans ?_
     rwa [← Real.rpow_neg hp0.le]
   set e := P.natDegree with he_def
-  -- The truncation `G` of the series.
-  set M := e * (n + N) with hM_def
-  set G : ℂ_[p][X] := ∑ k ∈ Finset.range M, C (c' k) * X ^ k with hG_def
-  have hGc : ∀ k, G.coeff k = if k < M then c' k else 0 := by
-    intro k
-    simp [hG_def]
-  have hGl : G ∈ lifts (intSubring L₀).subtype := lifts_of_coeff fun k ↦ by
-    rw [hGc]
-    split_ifs
-    · exact hc' k
-    · exact ⟨L₀.zero_mem, by simp⟩
-  have hGi : G.coeff i = c' i := by
-    have hiM : i < M :=
-      calc i < N * e := hi
-        _ ≤ e * (n + N) := by rw [mul_comm]; exact Nat.mul_le_mul_left _ (by omega)
-    simp [hGc, hiM]
-  -- Bounds on the Taylor coefficients of `G` at `ϖ`.
+  -- `G` is integral, and its Taylor coefficients at `ϖ` are small.
+  have hGl : G ∈ lifts (intSubring L₀).subtype := lifts_of_coeff hG
+  have hpow : (p : ℝ) ^ (-(n : ℤ)) = (p : ℝ)⁻¹ ^ n := by rw [zpow_neg, zpow_natCast, inv_pow]
   have hpn : 0 < (p : ℝ)⁻¹ ^ n := by positivity
   have hG0 : ‖(taylor ϖ G).coeff 0‖ ≤ (p : ℝ)⁻¹ ^ n := by
-    rw [taylor_coeff_zero]
-    have heval : G.eval ϖ = ∑ k ∈ Finset.range M, c' k * ϖ ^ k := by
-      simp [hG_def, eval_finsetSum]
-    have htail := (hasSum_nat_add_iff' M).mpr hsum
-    rw [heval, ← neg_neg (∑ k ∈ Finset.range M, c' k * ϖ ^ k), norm_neg, ← zero_sub,
-      ← htail.tsum_eq]
-    refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hpn.le fun k ↦ ?_
-    rw [norm_mul, norm_pow]
-    calc ‖c' (k + M)‖ * ‖ϖ‖ ^ (k + M) ≤ 1 * ‖ϖ‖ ^ M :=
-          mul_le_mul (hc' _).2 (pow_le_pow_of_le_one (norm_nonneg _) hϖ1 (by omega))
-            (by positivity) zero_le_one
-      _ = (p : ℝ)⁻¹ ^ (n + N) := by rw [one_mul, hM_def, pow_mul, hϖ]
-      _ ≤ (p : ℝ)⁻¹ ^ n := pow_le_pow_of_le_one hpi0 hpi1 (by omega)
+    rw [taylor_coeff_zero, ← hpow]; exact hGev
   have hGd : ∀ j, ‖((j + 1 : ℕ) : ℂ_[p]) * (taylor ϖ G).coeff (j + 1)‖ ≤ (p : ℝ)⁻¹ ^ n := by
     intro j
     rw [← taylor_derivative_coeff]
-    refine norm_taylor_coeff_le hpn.le (fun k ↦ ?_) hϖ1 j
-    rw [coeff_derivative, hGc]
-    split_ifs
-    · have := hder k
-      rw [zpow_neg, zpow_natCast, ← inv_pow] at this
-      rw [mul_comm]
-      push_cast at this ⊢
-      exact this
-    · simp only [zero_mul, norm_zero]
-      exact hpn.le
+    exact norm_taylor_coeff_le hpn.le (fun k ↦ by rw [← hpow]; exact hGder k) hϖ1 j
   set ε₀ : ℝ := C0 * (p : ℝ)⁻¹ ^ n with hε₀_def
   have hε₀ : 0 ≤ ε₀ := by positivity
   have hGε : ∀ j ≤ J0, ‖(taylor ϖ G).coeff j‖ ≤ ε₀ := by
@@ -494,7 +459,7 @@ theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
           gcongr
           exact hn₀.le.trans (pow_le_pow_right₀ hp1.le hn)
       _ = (p : ℝ)⁻¹ ^ a := by rw [hpn', one_mul]
-  rw [← hGi, hexp J0, coeff_add, finsetSum_coeff, htarget]
+  rw [hexp J0, coeff_add, finsetSum_coeff, htarget]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
   · refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun l hl ↦ ?_
     rw [Finset.mem_range] at hl
@@ -508,5 +473,65 @@ theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
     refine (norm_coeff_pow_mul_le hPm he hPc' (fun k ↦ (coeff_of_lifts hl1 k).2) J0 i).trans ?_
     have : i / P.natDegree < N := (Nat.div_lt_iff_lt_mul (by rw [← he_def]; omega)).mpr hi
     exact pow_le_pow_of_le_one hpi0 hpi1 (by omega)
+
+open EisensteinExpansion in
+/-- **The Eisenstein expansion at bounded different** (draft Lemma 2.4, `lem:eisen`,
+intnorms.tex l.321–330). Suppose `∂(L/k) ≤ H` and `G ∈ R[[t]]` satisfies `G(ϖ) = 0` and
+`G' ∈ p^n R[[t]]`. For any fixed `a, N` and all `n` large enough in terms of `p, H, a, N`,
+`G ∈ (p^a, t^{Ne}) R[[t]]`. -/
+theorem eisenstein_expansion (p : ℕ) [Fact p.Prime] (H : ℝ) (a N : ℕ) :
+    ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ L₀ : IntermediateField ℚ_[p] ℂ_[p], FiniteDimensional ℚ_[p] L₀ →
+      (∀ x ∈ L₀, x ≠ 0 → ∃ m : ℤ, ‖x‖ = (p : ℝ) ^ m) →
+      ∀ (P : ℂ_[p][X]) (ϖ : ℂ_[p]), P.Monic → 1 ≤ P.natDegree → (∀ i, P.coeff i ∈ L₀) →
+        (∀ i < P.natDegree, ‖P.coeff i‖ < 1) → ‖P.coeff 0‖ = (p : ℝ)⁻¹ →
+        P.eval ϖ = 0 → (p : ℝ) ^ (-H) ≤ ‖P.derivative.eval ϖ‖ →
+      ∀ c : ℕ → ℂ_[p], (∀ i, c i ∈ L₀ ∧ ‖c i‖ ≤ 1) →
+        HasSum (fun i ↦ c i * ϖ ^ i) 0 →
+        (∀ i : ℕ, ‖((i + 1 : ℕ) : ℂ_[p]) * c (i + 1)‖ ≤ (p : ℝ) ^ (-(n : ℤ))) →
+        ∀ i < N * P.natDegree, ‖c i‖ ≤ (p : ℝ) ^ (-(a : ℤ)) := by
+  obtain ⟨n₀, hn₀⟩ := eisenstein_expansion_poly p H a N
+  refine ⟨n₀, fun n hn L₀ hfin hL P ϖ hPm he hPL hPc hP0 hr hd c hc hsum hder i hi ↦ ?_⟩
+  have hpi1 : (p : ℝ)⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt.le)
+  have hϖ := norm_root_pow hPm he
+    (fun j hj ↦ norm_le_inv_of_lt_one hL (hPL j) (hPc j hj)) hP0 hr
+  have hϖ1 : ‖ϖ‖ ≤ 1 := (pow_le_one_iff_of_nonneg (norm_nonneg ϖ)
+    (by omega : P.natDegree ≠ 0)).mp (hϖ.trans_le hpi1)
+  -- Apply the polynomial form to the truncation `G` of the series.
+  set M := (n + N) * P.natDegree with hM_def
+  set G : ℂ_[p][X] := ∑ k ∈ Finset.range M, C (c k) * X ^ k with hG_def
+  have hGc : ∀ k, G.coeff k = if k < M then c k else 0 := by
+    intro k
+    simp [hG_def]
+  have hiM : i < M := by
+    rw [hM_def]
+    exact hi.trans_le (Nat.mul_le_mul_right _ (by omega))
+  have hGi : G.coeff i = c i := by simp [hGc, hiM]
+  rw [← hGi]
+  refine hn₀ n hn L₀ hfin hL P ϖ hPm he hPL hPc hP0 hr hd G (fun k ↦ ?_) ?_ (fun k ↦ ?_) i hi
+  · rw [hGc]
+    split_ifs
+    · exact hc k
+    · exact ⟨L₀.zero_mem, by simp⟩
+  · -- `G(ϖ)` is minus the tail of the series, which starts in degree `M = (n + N) e`.
+    have hpow : (p : ℝ) ^ (-(n : ℤ)) = (p : ℝ)⁻¹ ^ n := by rw [zpow_neg, zpow_natCast, inv_pow]
+    have heval : G.eval ϖ = ∑ k ∈ Finset.range M, c k * ϖ ^ k := by
+      simp [hG_def, eval_finsetSum]
+    have htail := (hasSum_nat_add_iff' M).mpr hsum
+    rw [hpow, heval, ← neg_neg (∑ k ∈ Finset.range M, c k * ϖ ^ k), norm_neg, ← zero_sub,
+      ← htail.tsum_eq]
+    refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun k ↦ ?_
+    rw [norm_mul, norm_pow]
+    calc ‖c (k + M)‖ * ‖ϖ‖ ^ (k + M) ≤ 1 * ‖ϖ‖ ^ M :=
+          mul_le_mul (hc _).2 (pow_le_pow_of_le_one (norm_nonneg _) hϖ1 (by omega))
+            (by positivity) zero_le_one
+      _ = (p : ℝ)⁻¹ ^ (n + N) := by rw [one_mul, hM_def, pow_mul', hϖ]
+      _ ≤ (p : ℝ)⁻¹ ^ n := pow_le_pow_of_le_one (by positivity) hpi1 (by omega)
+  · rw [coeff_derivative, hGc]
+    split_ifs
+    · rw [mul_comm]
+      exact_mod_cast hder k
+    · rw [zero_mul, norm_zero]
+      positivity
 
 end SectionConjecture.PartI
