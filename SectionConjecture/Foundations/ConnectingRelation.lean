@@ -326,8 +326,8 @@ theorem IsConnecting.cup {W X₁ Y₁ Z₁ : TopRep.{0} k G} {ι₁ : X₁ ⟶ Y
     change _ = (cochainsMap (X := X₁) (ContinuousMonoidHom.id G) ι₁).f (m + (n + 1))
       ((TopRep.homogeneousCochains X₁).iCycles (m + (n + 1))
         ((-1 : k) ^ m • P.cupCocycles m (n + 1) ω c))
-    rw [_root_.map_smul, _root_.map_smul, TopPairing.iCycles_cupCocycles, P.cupCochain_cochainsMap P'
-      (ContinuousMonoidHom.id G) (𝟙 W) ι ι₁ hι, cochainsMap_id_id]
+    rw [_root_.map_smul, _root_.map_smul, TopPairing.iCycles_cupCocycles,
+      P.cupCochain_cochainsMap P' (ContinuousMonoidHom.id G) (𝟙 W) ι ι₁ hι, cochainsMap_id_id]
 
 end Relation
 

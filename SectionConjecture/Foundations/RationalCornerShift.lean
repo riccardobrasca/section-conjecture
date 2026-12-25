@@ -169,7 +169,8 @@ theorem coindTwistedSection_smul [LocallyCompactSpace G] (X : TopRep.{0} k G)
     mul_inv_rev, inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
 
 /-- The projection `C(G, X) → C(G, X) ⧸ X` is onto on homogeneous cochains of `N`. -/
-theorem cochainsMap_resκ_surjective [LocallyCompactSpace G] [LocallyCompactSpace N] (X : TopRep.{0} k G)
+theorem cochainsMap_resκ_surjective [LocallyCompactSpace G] [LocallyCompactSpace N]
+    (X : TopRep.{0} k G)
     (hX : Continuous fun x : G × X.V ↦ X.ρ x.1 x.2) (n : ℕ) :
     Function.Surjective ((cochainsMap (X := TopRep.res (j : N →* G) X.coind₁)
       (ContinuousMonoidHom.id N) (resκ j X)).f n).hom := by
@@ -298,7 +299,8 @@ theorem exists_continuousLinearMap_eq_one {K U V : Type*} [NontriviallyNormedFie
         obtain ⟨x, rfl⟩ := hsurj v
         rw [← _root_.map_smul, hc, hc, Prod.smul_snd, RingHom.id_apply] }
   have hr : Continuous r := by
-    refine ((ContinuousLinearMap.isOpenMap S hsurj).isQuotientMap S.continuous hsurj).continuous_iff.2 ?_
+    refine ((ContinuousLinearMap.isOpenMap S hsurj).isQuotientMap S.continuous
+      hsurj).continuous_iff.2 ?_
     have : (r : V → K) ∘ S = Prod.snd := funext hc
     rw [this]
     exact continuous_snd
@@ -313,9 +315,10 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Compa
   (f : G →ₜ* Q) (hf : Function.Surjective f) {p : ℕ} [Fact p.Prime]
 
 omit [T2Space G] [IsTopologicalGroup Q] in
-/-- Let `E` be a `ℚ_p`-Banach representation of `G`, `E₁ = C(G, E) ⧸ E`, `B₀` a line with an action of
-`Q` and `ψ : B₀ → E₁ᴺ` an equivariant map such that `E₁ᴺ` is spanned by the image of `C(G, E)ᴺ` and
-`ψ b₀`, and `ψ b₀` is not in that image. Then `ψ` has a continuous equivariant retraction. -/
+/-- Let `E` be a `ℚ_p`-Banach representation of `G`, `E₁ = C(G, E) ⧸ E`, `B₀` a line with an
+action of `Q` and `ψ : B₀ → E₁ᴺ` an equivariant map such that `E₁ᴺ` is spanned by the image of
+`C(G, E)ᴺ` and `ψ b₀`, and `ψ b₀` is not in that image. Then `ψ` has a continuous equivariant
+retraction. -/
 theorem exists_retraction {E : Type} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
     [CompleteSpace E] (ρE : ContRepresentation ℚ_[p] G E) (B₀ : TopRep.{0} ℚ_[p] Q)
     (ψ : B₀ ⟶ invQ f hf (coindQuot (TopRep.of ρE))) (b₀ : B₀.V) (hb₀ : ∀ b, ∃ c : ℚ_[p], c • b₀ = b)
